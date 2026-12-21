@@ -29,6 +29,7 @@
 
 from collections.abc import Sequence
 
+from cudaq.mlir.dialects import cc as cudaq_cc_dialect
 from xdsl.dialects.builtin import (
     IntegerAttr,
     i1,
@@ -477,11 +478,9 @@ def _make_gate_op(
 class MzOp(IRDLOperation):
     """Measure in the Z basis.
 
-    - Single qubit: ``quake.mz %ref : (!quake.ref) -> !cc.measure_handle``
-    - Register:     ``quake.mz %veq : (!quake.veq<?>) -> !cc.sequence<!cc.measure_handle>``
-
-    Measuring a single qubit returns ``!cc.measure_handle`` and measuring a
-    ``veq`` returns ``!cc.sequence<!cc.measure_handle>``.
+    A single qubit produces a measurement handle. A register produces a
+    ``!cc.sequence`` of handles. CUDA-Q 0.17 uses ``!cc.measure_handle``.
+    Builds that removed that type use ``!quake.measure``.
     """
 
     name = "quake.mz"
@@ -489,12 +488,9 @@ class MzOp(IRDLOperation):
     result = result_def(AnyAttr())
 
     def __init__(self, qubit: SSAValue) -> None:
-        # Choose result type based on whether we're measuring a single qubit or a veq.
         """Initialize the object."""
-        if isinstance(qubit.type, QuakeVeqType):
-            result_type = CcSequenceType()
-        else:
-            result_type = CcMeasureHandleType()
+        handle_type = CcMeasureHandleType() if hasattr(cudaq_cc_dialect, "MeasureHandleType") else QuakeMeasureType()
+        result_type = CcSequenceType(handle_type) if isinstance(qubit.type, QuakeVeqType) else handle_type
         super().__init__(operands=[qubit], result_types=[result_type])
 
     def print(self, printer: Printer) -> None:
@@ -503,11 +499,8 @@ class MzOp(IRDLOperation):
         printer.print_ssa_value(self.qubit)
         printer.print_string(" : (")
         printer.print_attribute(self.qubit.type)
-        if isinstance(self.qubit.type, QuakeVeqType):
-            printer.print_string(") -> !cc.sequence<!cc.measure_handle>")
-        else:
-            printer.print_string(") -> ")
-            printer.print_attribute(self.result.type)
+        printer.print_string(") -> ")
+        printer.print_attribute(self.result.type)
 
 
 @irdl_op_definition

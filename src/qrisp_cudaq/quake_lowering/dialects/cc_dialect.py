@@ -102,7 +102,7 @@ class CcArrayType(ParametrizedAttribute, TypeAttribute):
 
 @irdl_attr_definition
 class CcMeasureHandleType(ParametrizedAttribute, TypeAttribute):
-    """CUDA-Q CC measurement handle type ``!cc.measure_handle`` (cudaq >= 0.15.0)."""
+    """Legacy CUDA-Q measurement handle type ``!cc.measure_handle``."""
 
     name = "cc.measure_handle"
 
@@ -124,11 +124,8 @@ class CcPtrType(ParametrizedAttribute, TypeAttribute):
 class CcSequenceType(ParametrizedAttribute, TypeAttribute):
     """CUDA-Q CC ``!cc.sequence<T>`` type.
 
-    When used without an explicit element_type parameter, prints as
-    ``!cc.sequence<!cc.measure_handle>`` (the return type of quake.mz on veq).
-
-    When constructed with an element_type parameter, prints as
-    ``!cc.sequence<T>`` for the given element type (used for array params).
+    Without an explicit element type, defaults to the legacy measurement
+    handle type.
     """
 
     name = "cc.sequence"
