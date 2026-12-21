@@ -39,6 +39,7 @@ import pytest
 import re
 
 import cudaq
+from cudaq.mlir.dialects import cc as cudaq_cc_dialect
 
 from qrisp import (
     QuantumVariable,
@@ -76,8 +77,10 @@ from qrisp.jasp import (
 )
 from xdsl.dialects import arith
 from xdsl.dialects.func import CallOp, FuncOp
+from xdsl.ir import Block
 
 from qrisp_cudaq.quake_lowering.dialects.cc_dialect import CcLoopOp
+from qrisp_cudaq.quake_lowering.dialects.quake_dialect import MzOp, QuakeRefType, QuakeVeqType
 from qrisp_cudaq.quake_lowering.jaspr_to_quake import to_quake_mlir
 from qrisp_cudaq.quake_lowering.validation_tools import _validate_quake_mlir
 from qrisp_cudaq import cudaq_kernel
@@ -786,6 +789,21 @@ def test_math():
 # ---------------------------------------------------------------------------
 # Measurement
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("legacy", "handle_type"), [(True, "!cc.measure_handle"), (False, "!quake.measure")]
+)
+def test_measurement_type_matches_cudaq(monkeypatch, legacy, handle_type):
+    """Print the selected handle type for scalar and register measurements."""
+    if legacy:
+        monkeypatch.setattr(cudaq_cc_dialect, "MeasureHandleType", object(), raising=False)
+    else:
+        monkeypatch.delattr(cudaq_cc_dialect, "MeasureHandleType", raising=False)
+
+    qubit, register = Block(arg_types=[QuakeRefType(), QuakeVeqType()]).args
+    assert str(MzOp(qubit)).endswith(f"-> {handle_type}")
+    assert str(MzOp(register)).endswith(f"-> !cc.sequence<{handle_type}>")
 
 
 def test_measure_single_qubit():

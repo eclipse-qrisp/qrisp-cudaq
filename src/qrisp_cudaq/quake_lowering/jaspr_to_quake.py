@@ -106,8 +106,8 @@ def to_quake_mlir(jaspr: Jaspr, execution_mode: str = "run") -> ModuleOp:
         ``"sample"``
             Targets ``cudaq.sample``.  Every ``quake.mz`` is emitted on the
             full operand (``!quake.ref`` or ``!quake.veq<?>``), leaving the
-            ``!cc.measure_handle`` / ``!cc.sequence<!cc.measure_handle>`` result for the
-            CUDA-Q runtime to collect across shots.  A zero dummy constant
+            measurement handle or sequence of handles for the CUDA-Q runtime
+            to collect across shots.  A zero dummy constant
             (``i1`` for single qubits, ``i64`` for arrays)
             keeps SSA valid only for pure computation that feeds the entry
             function's return and is subsequently stripped.  If a measurement
